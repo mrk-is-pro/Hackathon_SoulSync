@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+soulsync.db
+soulsync.db-shm
+soulsync.db-wal

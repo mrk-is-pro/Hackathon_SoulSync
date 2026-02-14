@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SoulSync — Backend Setup & Code Review</title>
+<style>
+  :root {
+    --indigo: #6366f1;
+    --indigo-light: #e0e7ff;
+    --rose: #f43f5e;
+    --rose-light: #ffe4e6;
+    --amber: #f59e0b;
+    --amber-light: #fef3c7;
+    --emerald: #10b981;
+    --emerald-light: #d1fae5;
+    --slate: #0f172a;
+    --slate-soft: #475569;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--slate);
+    line-height: 1.65;
+  }
+
+  /* ── Layout ── */
+  .page { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border-radius: 1.5rem;
+    padding: 2.5rem 2rem;
+    color: white;
+    margin-bottom: 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '🕊️';
+    position: absolute;
+    right: 2rem; top: 50%;
+    transform: translateY(-50%);
+    font-size: 5rem;
+    opacity: 0.15;
+  }
+  .hero h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; }
+  .hero p  { margin-top: 0.4rem; opacity: 0.85; font-size: 1rem; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 2rem; }
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--indigo);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .card-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .card p, .card li { font-size: 0.88rem; color: var(--slate-soft); }
+  .card ul { padding-left: 1.2rem; margin-top: 0.3rem; }
+  .card li { margin-bottom: 0.2rem; }
+
+  /* ── Severity badges ── */
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-critical { background: var(--rose-light);   color: var(--rose); }
+  .badge-warning  { background: var(--amber-light);  color: #92400e; }
+  .badge-info     { background: var(--indigo-light);  color: var(--indigo); }
+  .badge-good     { background: var(--emerald-light); color: #065f46; }
+
+  /* ── Code blocks ── */
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    margin: 0.6rem 0;
+    line-height: 1.6;
+  }
+  code { font-family: 'Fira Code', 'Cascadia Code', monospace; }
+  pre code { color: inherit; }
+  .comment { color: #64748b; }
+  .kw      { color: #93c5fd; }
+  .str     { color: #86efac; }
+
+  /* ── Step list ── */
+  .steps { counter-reset: step; list-style: none; }
+  .steps li {
+    counter-increment: step;
+    padding: 0.9rem 1rem 0.9rem 3.5rem;
+    position: relative;
+    border-left: 2px solid var(--indigo-light);
+    margin-bottom: 0.5rem;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: -1px;
+    top: 0.85rem;
+    width: 2rem;
+    height: 2rem;
+    background: var(--indigo);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    transform: translateX(-50%);
+  }
+  .steps li strong { display: block; font-size: 0.9rem; margin-bottom: 0.25rem; }
+  .steps li p, .steps li code { font-size: 0.82rem; color: var(--slate-soft); }
+  .steps li code {
+    background: var(--indigo-light);
+    color: var(--indigo);
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.3rem;
+  }
+
+  /* ── File tree ── */
+  .tree {
+    background: #1e293b;
+    color: #94a3b8;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    font-size: 0.82rem;
+    font-family: monospace;
+    line-height: 1.8;
+  }
+  .tree .dir  { color: #93c5fd; font-weight: 700; }
+  .tree .new  { color: #86efac; }
+  .tree .edit { color: #fde68a; }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.87rem;
+    color: var(--slate-soft);
+  }
+  .checklist li:last-child { border: none; }
+  .check { font-size: 1rem; flex-shrink: 0; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .tab {
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    border: 1.5px solid var(--border);
+    background: white;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--slate-soft);
+  }
+  .tab.active { background: var(--indigo); color: white; border-color: var(--indigo); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>SoulSync — Backend & Code Review</h1>
+    <p>Setup guide · Issues found · Improvements · What's new in the backend</p>
+  </div>
+
+  <!-- ── WHAT WAS BUILT ──────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">📦 What was built</div>
+
+    <div class="card">
+      <div class="card-title">New file structure</div>
+      <div class="tree">
+<span class="dir">soulsync-backend/</span>          <span style="color:#475569">← NEW — run this as a separate server</span>
+  ├── <span class="new">server.ts</span>               <span style="color:#475569">← Express + SQLite + JWT (new)</span>
+  ├── <span class="new">api.ts</span>                  <span style="color:#475569">← Drop into src/services/ (replaces old api.ts)</span>
+  ├── <span class="new">package.json</span>            <span style="color:#475569">← Backend deps</span>
+  ├── <span class="new">tsconfig.json</span>
+  ├── <span class="new">.env.example</span>
+  └── <span class="new">.gitignore</span>
+
+<span class="dir">soulsync_project/</span>           <span style="color:#475569">← Your existing frontend (unchanged)</span>
+  └── services/
+      └── <span class="edit">api.ts</span>              <span style="color:#475569">← Replace with the new api.ts above</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✅ What the new backend gives you</div>
+      <ul>
+        <li><strong>Real database</strong> — SQLite file (<code>soulsync.db</code>) via <code>better-sqlite3</code>. Data persists across restarts.</li>
+        <li><strong>Real auth</strong> — <code>/api/auth/register</code> and <code>/api/auth/login</code> with bcrypt password hashing and JWT tokens.</li>
+        <li><strong>Per-user data</strong> — mood logs, stats, and community posts are all tied to the authenticated user, not a hardcoded ID.</li>
+        <li><strong>Input validation</strong> — every route validates types and ranges before touching the DB.</li>
+        <li><strong>Rate limiting</strong> — community posts are capped at 5 per minute per user.</li>
+        <li><strong>Offline fallback</strong> — the new <code>api.ts</code> still uses localStorage as a circuit-breaker when the backend is unreachable.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── SETUP ──────────────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">🚀 Setup (step by step)</div>
+
+    <ol class="steps">
+      <li>
+        <strong>Install backend dependencies</strong>
+        <pre><code>cd soulsync-backend
+npm install</code></pre>
+      </li>
+      <li>
+        <strong>Create your environment file</strong>
+        <pre><code>cp .env.example .env
+<span class="comment"># Then open .env and change JWT_SECRET to a real random string</span></code></pre>
+      </li>
+      <li>
+        <strong>Start the backend server</strong>
+        <pre><code>npm run dev
+<span class="comment"># Server will start on http://localhost:4000</span></code></pre>
+      </li>
+      <li>
+        <strong>Replace the frontend API client</strong>
+        <p>Copy <code>soulsync-backend/api.ts</code> → <code>soulsync_project/services/api.ts</code></p>
+      </li>
+      <li>
+        <strong>Add <code>VITE_API_URL</code> to your frontend .env.local</strong>
+        <pre><code><span class="comment"># soulsync_project/.env.local</span>
+GEMINI_API_KEY=your_key_here
+VITE_API_URL=http://localhost:4000/api</code></pre>
+      </li>
+      <li>
+        <strong>Start the frontend</strong>
+        <pre><code>cd soulsync_project
+npm run dev
+<span class="comment"># App runs on http://localhost:5173</span></code></pre>
+      </li>
+      <li>
+        <strong>Update App.tsx to use real auth</strong>
+        <p>The new <code>api.ts</code> exposes <code>SoulSyncAPI.register()</code>, <code>SoulSyncAPI.login()</code>, and <code>SoulSyncAPI.resumeSession()</code>. Wire these into your <code>LandingPage</code> and <code>App.tsx</code> init block (see "Frontend changes needed" below).</p>
+      </li>
+    </ol>
+  </div>
+
+  <!-- ── ISSUES FOUND ───────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">🐛 Issues found in the original code</div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-critical">Critical</span>
+        API key exposed in the browser bundle
+      </div>
+      <p>
+        <code>vite.config.ts</code> injects <code>GEMINI_API_KEY</code> directly into the client bundle via <code>define</code>.
+        Anyone can open DevTools → Sources and read your key. This means unlimited charges on your Google AI account.
+      </p>
+      <p style="margin-top:0.5rem"><strong>Fix:</strong> Create a thin proxy route on the backend that calls Gemini server-side and forwards the response. The frontend calls <code>/api/ai/chat</code>, never touching the key directly.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-critical">Critical</span>
+        Wrong Gemini model name
+      </div>
+      <p>
+        <code>services/gemini.ts</code> uses <code>'gemini-3-flash-preview'</code>. This model does not exist — it should be
+        <code>'gemini-2.0-flash-exp'</code> or <code>'gemini-1.5-flash'</code>. Every API call is silently failing and showing the fallback message.
+      </p>
+      <pre><code><span class="comment">// Change in services/gemini.ts:</span>
+model: <span class="str">'gemini-1.5-flash'</span>,  <span class="comment">// or 'gemini-2.0-flash-exp'</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-critical">Critical</span>
+        Hardcoded <code>DEFAULT_USER_ID = 'user-123'</code>
+      </div>
+      <p>
+        The original <code>api.ts</code> sends the same <code>user-123</code> ID for every visitor. All users share the same stats and mood logs. The new backend and <code>api.ts</code> fix this with real JWT auth.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-critical">Critical</span>
+        <code>server.ts</code> and <code>package.json</code> conflict — can't run frontend and backend together
+      </div>
+      <p>
+        The original project has a <code>server.ts</code> mixed into the Vite React project with no separate run script.
+        Express and Vite both tried to use port 3000. The new backend is a fully separate folder
+        (port 4000) so both can run side by side.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-warning">Warning</span>
+        <code>fs.writeFileSync</code> used as a database — not safe under concurrency
+      </div>
+      <p>
+        The original <code>db.json</code> approach has race conditions: two simultaneous requests can read-modify-write and corrupt the file. The new backend uses SQLite with WAL mode, which handles concurrent writes safely.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-warning">Warning</span>
+        No input validation on any original route
+      </div>
+      <p>
+        Any client could POST <code>{ score: "DROP TABLE users" }</code> and the original server would try to store it.
+        The new backend validates all inputs (types, ranges, string lengths) before touching the DB.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-warning">Warning</span>
+        CORS is wide open (<code>cors()</code> with no origin)
+      </div>
+      <p>
+        Any website could make credentialed requests to your backend. The new backend restricts CORS to <code>localhost:3000</code> and <code>localhost:5173</code>. Change this to your production domain before deploying.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-warning">Warning</span>
+        <code>express</code> and <code>cors</code> in <code>dependencies</code> of the Vite frontend
+      </div>
+      <p>
+        The frontend's <code>package.json</code> lists <code>express</code>, <code>cors</code>, <code>fs</code>, and <code>path</code> as dependencies.
+        These are Node.js server packages — Vite will try to bundle them and fail or balloon the bundle size.
+        They belong only in the backend's <code>package.json</code>.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-info">Info</span>
+        No logout flow
+      </div>
+      <p>
+        There is no logout button in the current UI. The new <code>api.ts</code> exposes <code>SoulSyncAPI.logout()</code> which clears the token. Wire it to a button in the sidebar or header.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-info">Info</span>
+        Chat history is not persisted
+      </div>
+      <p>
+        <code>ChatInterface.tsx</code> stores messages only in local component state. Refreshing the page clears the entire conversation. Consider saving to <code>/api/user/chats</code> or <code>localStorage</code>.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── FRONTEND CHANGES NEEDED ────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">🔧 Frontend changes needed (App.tsx)</div>
+
+    <div class="card">
+      <p>Replace the <code>init()</code> function in <code>App.tsx</code> with this pattern to use real auth:</p>
+      <pre><code><span class="comment">// In App.tsx useEffect init block:</span>
+<span class="kw">const</span> { user, stats: fetchedStats, isOnline } =
+  <span class="kw">await</span> SoulSyncAPI.resumeSession();
+
+<span class="kw">if</span> (user) {
+  setIsAuthenticated(<span class="kw">true</span>);        <span class="comment">// resume existing session</span>
+}
+setIsOnline(isOnline);
+setStats(fetchedStats);</code></pre>
+
+      <p style="margin-top:0.75rem">In your <code>LandingPage.tsx</code>, replace the "Enter" button with a real login/register form:</p>
+      <pre><code><span class="comment">// On form submit:</span>
+<span class="kw">const</span> { user, stats } = <span class="kw">await</span> SoulSyncAPI.login(email, password);
+<span class="comment">// or</span>
+<span class="kw">const</span> { user, stats } = <span class="kw">await</span> SoulSyncAPI.register(username, email, password);</code></pre>
+    </div>
+  </div>
+
+  <!-- ── IMPROVEMENTS ───────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">💡 Recommended improvements</div>
+
+    <div class="card">
+      <div class="card-title">🔒 Move Gemini calls to the backend (high priority)</div>
+      <p>Add a <code>POST /api/ai/chat</code> route in <code>server.ts</code> that accepts <code>{ message, history }</code>, calls Gemini server-side using an env var, and streams the response back. The frontend removes all <code>@google/genai</code> SDK imports.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧑‍💻 Add a real login/register UI to LandingPage</div>
+      <p>Currently any click on "Enter" bypasses auth. Add two tabs — Sign In / Create Account — with email + password fields wired to the new API methods.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💾 Persist chat history per user</div>
+      <p>Add a <code>chat_messages</code> table to the DB and a <code>GET/POST /api/user/chats</code> route. Load the last N messages on mount in <code>ChatInterface.tsx</code>.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔄 Real-time community (WebSocket)</div>
+      <p>Right now community messages only update on page load. Adding <code>socket.io</code> to the backend and a listener in <code>CommunitySpaces.tsx</code> would make it feel live without polling.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🛡️ Content moderation for community posts</div>
+      <p>Since this is a mental health app, a basic keyword filter or a call to the Gemini safety API before inserting community messages would protect users from harmful content.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎨 Minor frontend polish</div>
+      <ul>
+        <li>The <code>Emergency Calm</code> and <code>Digital Detox</code> modals never actually start a 5-minute timer — wire them up.</li>
+        <li>The mood streak logic in <code>App.tsx</code> doesn't account for timezone differences (use UTC dates consistently).</li>
+        <li>The "Calm Me Now" button is hidden on mobile (<code>hidden md:block</code>) — add a floating action button for small screens.</li>
+        <li>Background audio URLs point to <code>soundhelix.com</code> — replace with royalty-free ambient sounds for production.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── API REFERENCE ─────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-title">📡 API reference</div>
+    <div class="card">
+      <ul class="checklist">
+        <li><span class="check">🟢</span><code>GET  /api/health</code> — health check (no auth)</li>
+        <li><span class="check">🟣</span><code>POST /api/auth/register</code> — create account, returns JWT</li>
+        <li><span class="check">🟣</span><code>POST /api/auth/login</code> — login, returns JWT</li>
+        <li><span class="check">🔵</span><code>GET  /api/user/stats</code> — get your stats (auth required)</li>
+        <li><span class="check">🔵</span><code>POST /api/user/stats</code> — update your stats (auth required)</li>
+        <li><span class="check">🔵</span><code>GET  /api/user/logs</code> — get your mood logs (auth required)</li>
+        <li><span class="check">🔵</span><code>POST /api/user/logs</code> — save a mood log entry (auth required)</li>
+        <li><span class="check">🟡</span><code>GET  /api/community/:mood</code> — get messages for a mood (auth required)</li>
+        <li><span class="check">🟡</span><code>POST /api/community</code> — post a community message (auth required, rate limited)</li>
+      </ul>
+    </div>
+  </div>
+
+  <p style="text-align:center; font-size:0.75rem; color:#94a3b8; margin-top:2rem;">
+    Generated for SoulSync · February 2026
+  </p>
+</div>
+</body>
+</html>

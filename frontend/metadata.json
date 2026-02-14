@@ -1,0 +1,7 @@
+{
+  "name": "SoulSync: AI Emotional Haven",
+  "description": "A safe digital sanctuary for emotional support, human connection, and mental well-being featuring empathetic AI companionship and community support.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
